@@ -73,11 +73,10 @@ def search_issues(language, page=1):
         if response.status_code == 200:
 
             data = response.json()
-
+            index = 0
             # Display search information
             print("\nGitHub connection successful!")
             print("Issues found:", data["total_count"])
-            print("Showing:", len(data["items"]), "issues")
             print("Page:", page)
 
             # Display issues
@@ -113,7 +112,7 @@ def search_issues(language, page=1):
                 labels = [item["name"] for item in issue["labels"]]
 
                 print("Labels:", ", ".join(labels))
-
+            print("Showing:", index, "unique repositories")
             # Check whether issues are available
             if not data["items"]:
 
