@@ -59,7 +59,7 @@ def search_issues(language, page=1):
 
         params = {
             "q": f'is:issue is:open label:"{label}" label:"size: small" -label:claimed language:{language}',
-            "per_page": 10,
+            "per_page": 50,
             "page": page,
             "sort": "updated",
             "order": "desc"
@@ -81,13 +81,19 @@ def search_issues(language, page=1):
             print("Page:", page)
 
             # Display issues
-            for index, issue in enumerate(data["items"], start=1):
-
-                print(f"\n{index}. Title:", issue["title"])
+            seen_repositories = set()
+            index = 0
+            for issue in data["items"]:
 
                 repo_name = issue["repository_url"].replace(
                     "https://api.github.com/repos/", ""
                 )
+                if repo_name in seen_repositories:
+                      continue
+
+                seen_repositories.add(repo_name)
+                index += 1
+                print(f"\n{index}. Title:", issue["title"])
 
                 print("Repository:", repo_name)
                 repo_api_url = issue["repository_url"]
@@ -145,7 +151,7 @@ def search_issues(language, page=1):
                     print("Please enter a number!")
 
             # Pagination
-            if page * 10 < data["total_count"]:
+            if page * 50 < data["total_count"]:
 
                 print("\nNext page available!")
 
