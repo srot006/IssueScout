@@ -46,10 +46,10 @@ IssueScout simplifies this process by searching GitHub for small, beginner-frien
    cd IssueScout
    ```
 
-3. Install the required library:
+3. Install the project dependencies:
 
    ```bash
-   pip install requests
+   pip install -r requirements.txt
    ```
 
 4. Run the project:
