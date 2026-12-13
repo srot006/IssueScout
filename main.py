@@ -32,9 +32,12 @@ def check_language(language):
         return False
 
 
-def search_issues(language):
+
+def search_issues(language, page=1):
+
     url = "https://api.github.com/search/issues"
 
+    # Choose issue difficulty
     print("\nChoose your difficulty:")
     print("1. Good First Issue")
     print("2. Help Wanted")
@@ -42,66 +45,127 @@ def search_issues(language):
     choice = input("Enter 1 or 2: ")
 
     if choice == "1":
-      label = "good first issue"
+        label = "good first issue"
+
     elif choice == "2":
-      label = "help wanted"
+        label = "help wanted"
+
     else:
-      print("Invalid choice!")
-      return
+        print("Invalid choice!")
+        return
 
-    params = {
-        "q": f'is:issue is:open label:"{label}" label:"size: small" -label:claimed language:{language}',
-        "per_page": 10,
-        "sort":"updated",
-        "order":"desc"
-    }
+    # Search pages continuously
+    while True:
 
-    response = requests.get(url, params=params)
+        params = {
+            "q": f'is:issue is:open label:"{label}" label:"size: small" -label:claimed language:{language}',
+            "per_page": 10,
+            "page": page,
+            "sort": "updated",
+            "order": "desc"
+        }
 
-    if response.status_code == 200:
-        data = response.json()
+        response = requests.get(url, params=params)
 
-        print("\nGitHub connection successful!")
-        print("Issues found:", data["total_count"])
-        print("Showing:", len(data["items"]), "issues")
+        if response.status_code == 200:
 
-        for index, issue in enumerate(data["items"], start=1):
-            print(f"\n{index}. Title:", issue["title"])
+            data = response.json()
 
-            repo_name = issue["repository_url"].replace(
-                "https://api.github.com/repos/", ""
-            )
-            print("Repository:", repo_name)
+            # Display search information
+            print("\nGitHub connection successful!")
+            print("Issues found:", data["total_count"])
+            print("Showing:", len(data["items"]), "issues")
+            print("Page:", page)
 
-            print("Link:", issue["html_url"])
+            # Display issues
+            for index, issue in enumerate(data["items"], start=1):
 
-            labels = [item["name"] for item in issue["labels"]]
-            print("Labels:", ", ".join(labels))
+                print(f"\n{index}. Title:", issue["title"])
 
-        choice = input("\nEnter issue number to open (0 to skip): ")
+                repo_name = issue["repository_url"].replace(
+                    "https://api.github.com/repos/", ""
+                )
 
-        if choice.isdigit():
-            choice = int(choice)
+                print("Repository:", repo_name)
+                print("Link:", issue["html_url"])
 
-            if 1 <= choice <= len(data["items"]):
-                issue_url = data["items"][choice - 1]["html_url"]
-                webbrowser.open(issue_url)
-                print("Opening issue in your browser!")
+                labels = [item["name"] for item in issue["labels"]]
 
-            elif choice == 0:
-                print("No issue selected.")
+                print("Labels:", ", ".join(labels))
+
+            # Check whether issues are available
+            if not data["items"]:
+
+                print("No issues found on this page.")
 
             else:
-                print("Invalid issue number!")
 
-        else:
-            print("Please enter a number!")
+                # Open a selected issue
+                choice = input(
+                    "\nEnter issue number to open (0 to skip): "
+                )
 
-    else:
-        print("Something went wrong:", response.status_code)
+                if choice.isdigit():
 
-    
+                    choice = int(choice)
 
+                    if 1 <= choice <= len(data["items"]):
+
+                        issue_url = data["items"][choice - 1]["html_url"]
+
+                        webbrowser.open(issue_url)
+
+                        print("Opening issue in your browser!")
+
+                    elif choice == 0:
+
+                        print("No issue selected.")
+
+                    else:
+
+                        print("Invalid issue number!")
+
+                else:
+
+                    print("Please enter a number!")
+
+            # Pagination
+            if page * 10 < data["total_count"]:
+
+                print("\nNext page available!")
+
+                next_page = input(
+                    "Do you want to see the next page? (y/n): "
+                )
+
+                if next_page.lower() == "y":
+
+                    page += 1
+
+                    continue
+
+            print("\nEnd of search results.")
+
+            break
+
+       # Pagination
+            if page * 10 < data["total_count"]:
+
+                print("\nNext page available!")
+
+                next_page = input(
+                    "Do you want to see the next page? (y/n): "
+                )
+
+                if next_page.lower() == "y":
+
+                    page += 1
+
+                    continue
+
+            print("\nEnd of search results.")
+
+            break
 # Ask until the user enters a supported language
 while True:
 
