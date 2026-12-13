@@ -90,6 +90,17 @@ def search_issues(language, page=1):
                 )
 
                 print("Repository:", repo_name)
+                repo_api_url = issue["repository_url"]
+
+                repo_response = requests.get(repo_api_url, timeout=10)
+
+                if repo_response.status_code == 200:
+
+                   repo_data = repo_response.json()
+
+                   print("Description:", repo_data["description"] or "No description available")
+                   print("Stars:", repo_data["stargazers_count"])
+                   print("Language:", repo_data["language"] or "Not specified")
                 print("Link:", issue["html_url"])
 
                 labels = [item["name"] for item in issue["labels"]]
