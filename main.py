@@ -64,8 +64,11 @@ def search_issues(language, page=1):
             "sort": "updated",
             "order": "desc"
         }
-
-        response = requests.get(url, params=params)
+        try:    
+          response = requests.get(url, params=params,timeout=10)
+        except requests.exceptions.RequestException as e:
+         print("Error connecting to GitHub API:", e)
+         break 
 
         if response.status_code == 200:
 
@@ -148,23 +151,13 @@ def search_issues(language, page=1):
 
             break
 
-       # Pagination
-            if page * 10 < data["total_count"]:
+        elif response.status_code == 403:
+            print("GitHub API rate limit reached!")
+            print("Please wait a while and try again.")
+            break
 
-                print("\nNext page available!")
-
-                next_page = input(
-                    "Do you want to see the next page? (y/n): "
-                )
-
-                if next_page.lower() == "y":
-
-                    page += 1
-
-                    continue
-
-            print("\nEnd of search results.")
-
+        else:
+            print("Something went wrong:", response.status_code)
             break
 # Ask until the user enters a supported language
 while True:
