@@ -13,14 +13,16 @@ IssueScout simplifies this process by searching GitHub for small, beginner-frien
 
 ## 🚀 Features
 
-- **Language-Based Search:** Find issues based on your preferred programming language.
+- **Language-Based Search:** Find open GitHub issues based on your preferred programming language.
 - **Difficulty Selection:** Choose between Good First Issue and Help Wanted.
-- **Small Issue Filtering:** Focus on issues labelled as small.
-- **Exclude Claimed Issues:** Filter out issues labelled as claimed.
-- **Issue Details:** View issue titles, repository names, links, and labels.
-- **Direct Browser Access:** Open selected GitHub issues directly in your browser.
-- **Pagination:** Browse multiple pages of search results.
-- **Input Validation:** Handles unsupported languages and invalid selections.
+- **Small Issue Filtering:** Focus on beginner-friendly issues labelled as small.
+- **Exclude Claimed Issues:** Automatically filter out issues labelled as claimed.
+- **Unique Repository Filtering:** Display only one issue per repository and avoid duplicates across pages.
+- **Smart Pagination:** Automatically fetch additional API pages to collect up to 10 unique repositories per displayed page.
+- **Detailed Issue Information:** View issue titles, repository names, descriptions, star counts, programming languages, and labels.
+- **Direct Browser Access:** Open your selected GitHub issue directly in your browser.
+- **Input Validation:** Handle unsupported languages and invalid selections.
+- **API Error Handling:** Handle connection errors, GitHub rate limits, and unsuccessful API responses.
 
 ## 🛠️ Technologies Used
 
