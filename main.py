@@ -100,6 +100,7 @@ def search_issues(language, page=1):
 
                    print("Description:", repo_data["description"] or "No description available")
                    print("Stars:", repo_data["stargazers_count"])
+                   print("Repository Link:", repo_data["html_url"])
                    print("Language:", repo_data["language"] or "Not specified")
                 print("Link:", issue["html_url"])
 
