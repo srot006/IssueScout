@@ -33,11 +33,11 @@ def check_language(language):
 
 
 
+
 def search_issues(language, page=1):
 
     url = "https://api.github.com/search/issues"
 
-    # Choose issue difficulty
     print("\nChoose your difficulty:")
     print("1. Good First Issue")
     print("2. Help Wanted")
@@ -46,136 +46,165 @@ def search_issues(language, page=1):
 
     if choice == "1":
         label = "good first issue"
-
     elif choice == "2":
         label = "help wanted"
-
     else:
         print("Invalid choice!")
         return
 
-    # Search pages continuously
+    seen_repositories = set()
+    pending_issues = []
+
+    api_page = page
+    display_page = 1
+    total_count = 0
+    max_results = 1000
+
     while True:
 
-        params = {
-            "q": f'is:issue is:open label:"{label}" label:"size: small" -label:claimed language:{language}',
-            "per_page": 50,
-            "page": page,
-            "sort": "updated",
-            "order": "desc"
-        }
-        try:    
-          response = requests.get(url, params=params,timeout=10)
-        except requests.exceptions.RequestException as e:
-         print("Error connecting to GitHub API:", e)
-         break 
+        unique_issues = []
 
-        if response.status_code == 200:
+        # Collect 10 unique repositories
+        while len(unique_issues) < 10:
+
+            # Use already collected issues first
+            if pending_issues:
+                unique_issues.append(pending_issues.pop(0))
+                continue
+
+            # Stop when GitHub results are exhausted
+            if (api_page - 1) * 50 >= max_results:
+                break
+
+            params = {
+                "q": f'is:issue is:open label:"{label}" label:"size: small" -label:claimed language:{language}',
+                "per_page": 50,
+                "page": api_page,
+                "sort": "updated",
+                "order": "desc"
+            }
+
+            try:
+                response = requests.get(
+                    url, params=params, timeout=10
+                )
+            except requests.exceptions.RequestException as e:
+                print("Error connecting to GitHub API:", e)
+                return
+
+            if response.status_code == 403:
+                print("GitHub API rate limit reached!")
+                print("Please wait a while and try again.")
+                return
+
+            if response.status_code != 200:
+                print("Something went wrong:", response.status_code)
+                return
 
             data = response.json()
-            index = 0
-            # Display search information
-            print("\nGitHub connection successful!")
-            print("Issues found:", data["total_count"])
-            print("Page:", page)
 
-            # Display issues
-            seen_repositories = set()
-            index = 0
+            total_count = data["total_count"]
+            max_results = min(total_count, 1000)
+
+            print("\nGitHub connection successful!")
+
+            # Save only new repositories
             for issue in data["items"]:
 
                 repo_name = issue["repository_url"].replace(
                     "https://api.github.com/repos/", ""
                 )
-                if repo_name in seen_repositories:
-                      continue
 
-                seen_repositories.add(repo_name)
-                index += 1
-                print(f"\n{index}. Title:", issue["title"])
+                if repo_name not in seen_repositories:
+                    seen_repositories.add(repo_name)
+                    pending_issues.append(issue)
 
-                print("Repository:", repo_name)
-                repo_api_url = issue["repository_url"]
+            api_page += 1
 
-                repo_response = requests.get(repo_api_url, timeout=10)
+        print("\nIssues found:", total_count)
+        print("Page:", display_page)
+
+        if not unique_issues:
+            print("No more unique repositories available.")
+            break
+
+        # Display collected repositories
+        for index, issue in enumerate(unique_issues, start=1):
+
+            repo_name = issue["repository_url"].replace(
+                "https://api.github.com/repos/", ""
+            )
+
+            print(f"\n{index}. Title:", issue["title"])
+            print("Repository:", repo_name)
+
+            try:
+                repo_response = requests.get(
+                    issue["repository_url"], timeout=10
+                )
 
                 if repo_response.status_code == 200:
+                    repo_data = repo_response.json()
 
-                   repo_data = repo_response.json()
+                    print("Description:", repo_data["description"] or "No description available")
+                    print("Stars:", repo_data["stargazers_count"])
+                    print("Repository Link:", repo_data["html_url"])
+                    print("Language:", repo_data["language"] or "Not specified")
 
-                   print("Description:", repo_data["description"] or "No description available")
-                   print("Stars:", repo_data["stargazers_count"])
-                   print("Repository Link:", repo_data["html_url"])
-                   print("Language:", repo_data["language"] or "Not specified")
-                print("Link:", issue["html_url"])
+            except requests.exceptions.RequestException:
+                print("Repository details unavailable.")
 
-                labels = [item["name"] for item in issue["labels"]]
+            print("Link:", issue["html_url"])
 
-                print("Labels:", ", ".join(labels))
-            print("Showing:", index, "unique repositories")
-            # Check whether issues are available
-            if not data["items"]:
+            labels = [item["name"] for item in issue["labels"]]
+            print("Labels:", ", ".join(labels))
 
-                print("No issues found on this page.")
+        print("Showing:", len(unique_issues), "unique repositories")
+
+        # Select an issue
+        selected = input(
+            "\nEnter issue number to open (0 to skip): "
+        )
+
+        if selected.isdigit():
+
+            selected = int(selected)
+
+            if 1 <= selected <= len(unique_issues):
+                issue_url = unique_issues[selected - 1]["html_url"]
+                webbrowser.open(issue_url)
+                print("Opening issue in your browser!")
+
+            elif selected == 0:
+                print("No issue selected.")
 
             else:
-
-                # Open a selected issue
-                choice = input(
-                    "\nEnter issue number to open (0 to skip): "
-                )
-
-                if choice.isdigit():
-
-                    choice = int(choice)
-
-                    if 1 <= choice <= len(data["items"]):
-
-                        issue_url = data["items"][choice - 1]["html_url"]
-
-                        webbrowser.open(issue_url)
-
-                        print("Opening issue in your browser!")
-
-                    elif choice == 0:
-
-                        print("No issue selected.")
-
-                    else:
-
-                        print("Invalid issue number!")
-
-                else:
-
-                    print("Please enter a number!")
-
-            # Pagination
-            if page * 50 < data["total_count"]:
-
-                print("\nNext page available!")
-
-                next_page = input(
-                    "Do you want to see the next page? (y/n): "
-                )
-
-                if next_page.lower() == "y":
-
-                    page += 1
-
-                    continue
-
-            print("\nEnd of search results.")
-
-            break
-
-        elif response.status_code == 403:
-            print("GitHub API rate limit reached!")
-            print("Please wait a while and try again.")
-            break
+                print("Invalid issue number!")
 
         else:
-            print("Something went wrong:", response.status_code)
-            break
+            print("Please enter a number!")
+
+        # Check whether more results may exist
+        more_available = (
+            bool(pending_issues)
+            or (api_page - 1) * 50 < max_results
+        )
+
+        if more_available:
+
+            print("\nNext page available!")
+
+            next_page = input(
+                "Do you want to see the next page? (y/n): "
+            )
+
+            if next_page.lower() == "y":
+                display_page += 1
+                continue
+
+        print("\nEnd of search results.")
+        break
+
 # Ask until the user enters a supported language
 while True:
 
