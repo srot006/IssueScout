@@ -23,6 +23,8 @@ IssueScout simplifies this process by searching GitHub for small, beginner-frien
 - **Direct Browser Access:** Open your selected GitHub issue directly in your browser.
 - **Input Validation:** Handle unsupported languages and invalid selections.
 - **API Error Handling:** Handle connection errors, GitHub rate limits, and unsuccessful API responses.
+- **Browser-Based Search:** Search GitHub issues directly through your browser without relying on GitHub API availability.
+- **Flexible Issue Filtering:** Search by programming language and difficulty without requiring every repository to use the same labels.
 
 ## 🛠️ Technologies Used
 
@@ -57,6 +59,16 @@ IssueScout simplifies this process by searching GitHub for small, beginner-frien
    ```bash
    python main.py
    ```
+
+## 🔍 Search Options
+
+IssueScout provides two ways to find open-source issues:
+
+1. **API Search:** Fetch and display GitHub issues directly in the terminal.
+2. **Browser Search:** Open filtered GitHub issue results directly in your browser.
+
+Choose your preferred search method when prompted.
+
 
 ## 📌 Project Status
 

@@ -1,7 +1,6 @@
-from urllib import response
-
 import requests
 import webbrowser
+import getpass
 
 # IssueScout - Version 1
 
@@ -17,6 +16,8 @@ def show_languages(language_list):
 
 
 def main():
+
+    github_token = getpass.getpass("\nEnter your GitHub token: ")
 
     print("==============================")
     print("       WELCOME TO ISSUESCOUT")
@@ -38,7 +39,21 @@ def main():
         if check_language(language):
             print("Language accepted!")
             print("Finding", language, "projects for you!")
-            search_issues(language)
+            print("\nChoose your search method:")
+            print("1. API Search")
+            print("2. Browser Search")
+
+            choice = input("Enter 1 or 2: ")
+
+            if choice == "1":
+               search_issues(language, github_token)
+
+            elif choice == "2":
+               browser_search(language, input("Choose difficulty (1 or 2): "))
+
+            else:
+               print("Invalid choice!")
+            
             break
 
         else:
@@ -49,8 +64,24 @@ def main():
 # Your existing language-selection loop will go here
 
 
-# Check whether a language is supported
 
+def filter_unique_repositories(issues, seen_repositories):
+
+    unique_issues = []
+
+    for issue in issues:
+
+        repo_name = issue["repository_url"].replace(
+            "https://api.github.com/repos/", ""
+        )
+
+        if repo_name not in seen_repositories:
+            seen_repositories.add(repo_name)
+            unique_issues.append(issue)
+
+    return unique_issues
+
+# Check whether a language is supported
 def check_language(language):
     if language in languages:
         return True
@@ -58,11 +89,31 @@ def check_language(language):
         return False
 
 
+def browser_search(language, difficulty):
+
+    if difficulty == "1":
+        label = "good first issue"
+    else:
+        label = "help wanted"
+
+    query = (
+       f'is:issue is:open label:"{label}" '
+       f'-label:claimed language:{language}'
+)
+
+    search_url = "https://github.com/search?q=" + requests.utils.quote(query) + "&type=issues"
+
+    print("\nOpening GitHub search in your browser...")
+    print("Search URL:", search_url)
+
+    webbrowser.open(search_url)
 
 
-def search_issues(language, page=1):
+
+def search_issues(language, github_token, page=1):
 
     url = "https://api.github.com/search/issues"
+    print("\nConnecting to GitHub...")
 
     print("\nChoose your difficulty:")
     print("1. Good First Issue")
@@ -112,16 +163,22 @@ def search_issues(language, page=1):
 
             try:
                 response = requests.get(
-                    url, params=params, timeout=10
-                )
+                    url,
+                    params=params,
+                    headers={"Authorization": f"Bearer {github_token}"},
+                    timeout=30
+)
+                
             except requests.exceptions.RequestException as e:
                 print("Error connecting to GitHub API:", e)
                 return
 
             if response.status_code == 403:
-                print("GitHub API rate limit reached!")
-                print("Please wait a while and try again.")
-                return
+             print("\nGitHub returned a 403 error.")
+             print("Reason:", response.json().get("message", "Unknown error"))
+             print("Rate limit remaining:", response.headers.get("X-RateLimit-Remaining"))
+             print("Rate limit reset:", response.headers.get("X-RateLimit-Reset"))
+             return
 
             if response.status_code != 200:
                 print("Something went wrong:", response.status_code)
@@ -132,20 +189,17 @@ def search_issues(language, page=1):
             total_count = data["total_count"]
             max_results = min(total_count, 1000)
 
-            print("\nGitHub connection successful!")
 
             # Save only new repositories
-            for issue in data["items"]:
+            # Save only new repositories
+            
+            new_issues = filter_unique_repositories(
+                data["items"], seen_repositories
+)
 
-                repo_name = issue["repository_url"].replace(
-                    "https://api.github.com/repos/", ""
-                )
+        pending_issues.extend(new_issues)
 
-                if repo_name not in seen_repositories:
-                    seen_repositories.add(repo_name)
-                    pending_issues.append(issue)
-
-            api_page += 1
+        api_page += 1
 
         print("\nIssues found:", total_count)
         print("Page:", display_page)
@@ -166,7 +220,9 @@ def search_issues(language, page=1):
 
             try:
                 repo_response = requests.get(
-                    issue["repository_url"], timeout=10
+                    issue["repository_url"], 
+                    headers={"Authorization": f"Bearer {github_token}"},
+                    timeout=30
                 )
 
                 if repo_response.status_code == 200:
